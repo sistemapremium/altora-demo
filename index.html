@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ÁLTORA — Propiedades de autor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<style>
+:root{
+  --noche:#0B0E13; --grafito:#12161e; --oro:#C9A96A; --oro-claro:#E3CD9E;
+  --crema:#F5F1E8; --gris:#8B8F98; --linea:rgba(201,169,106,.18);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:auto}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{
+  background:var(--noche); color:var(--crema);
+  font-family:'Montserrat',sans-serif; font-weight:300;
+  overflow-x:hidden; cursor:none;
+}
+::selection{background:var(--oro); color:var(--noche)}
+
+/* ---------- LOADER ---------- */
+#loader{position:fixed;inset:0;background:var(--noche);z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px}
+#loader .marca{font-family:'Playfair Display',serif;font-size:clamp(38px,6vw,72px);letter-spacing:.35em;padding-left:.35em;color:var(--crema);opacity:0}
+#loader .marca em{color:var(--oro);font-style:italic}
+#loader .barra{width:min(320px,60vw);height:1px;background:rgba(255,255,255,.08);overflow:hidden}
+#loader .barra i{display:block;height:100%;width:0%;background:var(--oro)}
+#loader .pct{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gris);letter-spacing:.2em}
+
+/* ---------- CURSOR ---------- */
+.cursor-dot,.cursor-ring{position:fixed;top:0;left:0;pointer-events:none;z-index:99;border-radius:50%;transform:translate(-50%,-50%)}
+.cursor-dot{width:6px;height:6px;background:var(--oro)}
+.cursor-ring{width:38px;height:38px;border:1px solid rgba(201,169,106,.5);transition:width .3s,height .3s,border-color .3s}
+body.cursor-hover .cursor-ring{width:64px;height:64px;border-color:var(--oro)}
+@media(hover:none){.cursor-dot,.cursor-ring{display:none}body{cursor:auto}}
+
+/* ---------- GRAIN + VIÑETA ---------- */
+#grain{position:fixed;inset:-50%;width:200%;height:200%;z-index:90;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  animation:grain 8s steps(10) infinite}
+@keyframes grain{0%,100%{transform:translate(0,0)}10%{transform:translate(-5%,-8%)}30%{transform:translate(3%,-4%)}50%{transform:translate(-7%,5%)}70%{transform:translate(6%,8%)}90%{transform:translate(-3%,3%)}}
+#vineta{position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(4,6,9,.55) 100%)}
+
+/* ---------- CANVAS 3D ---------- */
+#escena3d{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ---------- NAV ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;
+  padding:26px clamp(20px,4vw,56px);mix-blend-mode:difference}
+nav .logo{font-family:'Playfair Display',serif;font-size:22px;letter-spacing:.3em;color:#fff}
+nav .logo em{font-style:italic}
+nav .menu{display:flex;gap:34px;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#fff}
+nav .menu span{opacity:.75;transition:opacity .3s}
+nav .menu span:hover{opacity:1}
+@media(max-width:700px){nav .menu{display:none}}
+
+.contenido{position:relative;z-index:2}
+
+/* ---------- HERO ---------- */
+#hero{height:100vh;position:relative;overflow:hidden;display:flex;align-items:flex-end}
+.hero-media{position:absolute;inset:-6%;will-change:transform}
+.hero-media img{width:100%;height:100%;object-fit:cover;transform:scale(1.12);transform-origin:center;will-change:transform}
+.hero-velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,14,19,.35) 0%,rgba(11,14,19,.15) 40%,rgba(11,14,19,.92) 96%)}
+.hero-texto{position:relative;z-index:3;padding:0 clamp(20px,5vw,70px) clamp(60px,9vh,110px);width:100%;will-change:transform}
+.kicker{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:var(--oro);margin-bottom:22px;display:flex;align-items:center;gap:14px}
+.kicker::before{content:"";width:44px;height:1px;background:var(--oro);display:inline-block}
+#hero h1{font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(52px,9.5vw,150px);line-height:.98;letter-spacing:.01em}
+#hero h1 .linea{display:block;overflow:hidden}
+#hero h1 .linea span{display:inline-block;transform:translateY(110%)}
+#hero h1 em{font-style:italic;color:var(--oro-claro)}
+.hero-pie{display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;gap:20px;flex-wrap:wrap}
+.hero-sub{max-width:400px;color:var(--gris);font-size:14px;line-height:1.8;font-weight:300}
+.hero-dato{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;color:var(--gris);text-align:right;line-height:2}
+.hero-dato b{color:var(--oro);font-weight:400}
+.scroll-hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:4;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.35em;color:rgba(245,241,232,.5);display:flex;flex-direction:column;align-items:center;gap:10px}
+.scroll-hint i{width:1px;height:44px;background:linear-gradient(180deg,var(--oro),transparent);display:block;animation:hint 2s ease-in-out infinite}
+@keyframes hint{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ---------- SECCIONES base ---------- */
+section{position:relative}
+.marco{padding:clamp(90px,14vh,160px) clamp(20px,5vw,70px)}
+.titulo-seccion{font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(34px,5vw,72px);line-height:1.08;margin-bottom:18px}
+.titulo-seccion em{font-style:italic;color:var(--oro-claro)}
+.rev{overflow:hidden}
+.rev>*{display:block;transform:translateY(105%)}
+
+/* ---------- COLECCIÓN (cards tilt) ---------- */
+#coleccion .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(18px,2.4vw,34px);margin-top:clamp(40px,6vh,70px)}
+.prop{position:relative;border:1px solid var(--linea);background:var(--grafito);will-change:transform;transform-style:preserve-3d;perspective:900px}
+.prop .visor{position:relative;overflow:hidden;aspect-ratio:4/4.6}
+.prop .visor img{width:110%;height:110%;object-fit:cover;transform:translate(-4%,-4%) scale(1.02);transition:transform 1.2s cubic-bezier(.16,1,.3,1);will-change:transform}
+.prop:hover .visor img{transform:translate(-1%,-2%) scale(1.1)}
+.prop .tag{position:absolute;top:16px;left:16px;z-index:2;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.25em;text-transform:uppercase;background:rgba(11,14,19,.72);border:1px solid var(--linea);color:var(--oro);padding:8px 12px;backdrop-filter:blur(6px)}
+.prop .info{padding:22px 22px 26px;display:flex;flex-direction:column;gap:10px}
+.prop h3{font-family:'Playfair Display',serif;font-size:24px;font-weight:400}
+.prop .specs{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gris);letter-spacing:.12em;display:flex;gap:16px;flex-wrap:wrap}
+.prop .precio{margin-top:6px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--linea);padding-top:14px}
+.prop .precio b{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;font-size:21px;color:var(--oro-claro)}
+.prop .precio span{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--gris)}
+
+/* ---------- RECORRIDO (pin cinemático) ---------- */
+#recorrido{height:100vh;overflow:hidden;position:relative}
+#recorrido .amb{position:absolute;inset:0;opacity:0}
+#recorrido .amb img{width:100%;height:100%;object-fit:cover;transform:scale(1.18);will-change:transform}
+#recorrido .amb .velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,14,19,.86) 0%,rgba(11,14,19,.25) 55%,rgba(11,14,19,.4) 100%)}
+#recorrido .panel{position:absolute;left:clamp(20px,5vw,70px);bottom:clamp(50px,10vh,110px);z-index:3;max-width:520px}
+#recorrido .contador{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.3em;color:var(--oro);margin-bottom:16px}
+#recorrido h3{font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(34px,4.6vw,64px);line-height:1.05;min-height:2.1em}
+#recorrido p{color:var(--gris);font-size:14px;line-height:1.8;margin-top:14px;max-width:420px}
+#recorrido .barra-prog{position:absolute;right:clamp(20px,5vw,70px);bottom:clamp(50px,10vh,110px);z-index:3;width:1px;height:120px;background:rgba(255,255,255,.12)}
+#recorrido .barra-prog i{display:block;width:100%;height:0%;background:var(--oro)}
+
+/* ---------- CIFRAS ---------- */
+#cifras{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);background:linear-gradient(180deg,rgba(201,169,106,.03),transparent)}
+#cifras .fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:34px}
+.cifra{text-align:center;padding:10px 0}
+.cifra b{font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(44px,5.5vw,80px);color:var(--crema);display:block;line-height:1}
+.cifra b i{font-style:italic;color:var(--oro)}
+.cifra span{display:block;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--gris)}
+
+/* ---------- GALERÍA PARALLAX ---------- */
+#galeria{overflow:hidden}
+.fila-g{display:flex;gap:clamp(14px,1.8vw,26px);width:max-content;will-change:transform;margin-bottom:clamp(14px,1.8vw,26px)}
+.fila-g .foto{width:clamp(260px,30vw,460px);aspect-ratio:16/10;overflow:hidden;flex:none;border:1px solid var(--linea)}
+.fila-g .foto img{width:100%;height:100%;object-fit:cover;transform:scale(1.15);will-change:transform;transition:transform 1.4s cubic-bezier(.16,1,.3,1)}
+.fila-g .foto:hover img{transform:scale(1.02)}
+
+/* ---------- CTA ---------- */
+#cta{text-align:center;position:relative}
+#cta .glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(201,169,106,.10),transparent 60%);pointer-events:none}
+#cta h2{font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(40px,7vw,104px);line-height:1.05}
+#cta h2 em{font-style:italic;color:var(--oro-claro)}
+#cta p{color:var(--gris);margin:26px auto 40px;max-width:440px;font-size:14px;line-height:1.8}
+.boton{display:inline-flex;align-items:center;gap:14px;border:1px solid var(--oro);color:var(--oro);padding:20px 44px;font-size:11px;letter-spacing:.35em;text-transform:uppercase;text-decoration:none;position:relative;overflow:hidden;transition:color .45s}
+.boton::before{content:"";position:absolute;inset:0;background:var(--oro);transform:scaleX(0);transform-origin:right;transition:transform .45s cubic-bezier(.76,0,.24,1);z-index:-1}
+.boton:hover{color:var(--noche)}
+.boton:hover::before{transform:scaleX(1);transform-origin:left}
+
+/* ---------- MARQUEE ---------- */
+#marquee{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);overflow:hidden;padding:26px 0;white-space:nowrap}
+#marquee .tira{display:inline-block;will-change:transform}
+#marquee span{font-family:'Playfair Display',serif;font-size:clamp(22px,3vw,40px);letter-spacing:.18em;margin-right:70px;color:rgba(245,241,232,.85)}
+#marquee em{font-style:italic;color:var(--oro)}
+
+/* ---------- FOOTER ---------- */
+footer{padding:60px clamp(20px,5vw,70px);display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;color:var(--gris);font-size:12px;letter-spacing:.1em}
+footer .fl{font-family:'Playfair Display',serif;font-size:20px;letter-spacing:.3em;color:var(--crema)}
+footer .fl em{font-style:italic;color:var(--oro)}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="marca">ÁLT<em>O</em>RA</div>
+  <div class="barra"><i id="loader-fill"></i></div>
+  <div class="pct" id="loader-pct">00</div>
+</div>
+
+<div class="cursor-dot"></div>
+<div class="cursor-ring"></div>
+<div id="grain"></div>
+<div id="vineta"></div>
+<canvas id="escena3d"></canvas>
+
+<nav>
+  <div class="logo">ÁLT<em>O</em>RA</div>
+  <div class="menu"><span>Colección</span><span>Recorrido</span><span>Invertir</span><span>Contacto</span></div>
+</nav>
+
+<div class="contenido">
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-media" data-prof="18">
+      <img id="hero-img" src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?q=80&w=3840&auto=format&fit=crop" alt="Villa moderna al atardecer">
+    </div>
+    <div class="hero-velo"></div>
+    <div class="hero-texto" data-prof="-14">
+      <div class="kicker">Propiedades de autor · Est. 1996</div>
+      <h1>
+        <span class="linea"><span>El arte de</span></span>
+        <span class="linea"><span>vivir <em>en altura</em></span></span>
+      </h1>
+      <div class="hero-pie">
+        <p class="hero-sub">Curamos las residencias más extraordinarias del país. Arquitectura de firma, vistas irrepetibles y un servicio que no existe en el mercado tradicional.</p>
+        <div class="hero-dato">LAT −34.5875 · LON −58.4371<br><b>128</b> RESIDENCIAS EXCLUSIVAS<br><b>USD 480M</b> EN CARTERA</div>
+      </div>
+    </div>
+    <div class="scroll-hint">DESLIZÁ<i></i></div>
+  </section>
+
+  <!-- COLECCIÓN -->
+  <section id="coleccion">
+    <div class="marco">
+      <div class="kicker">01 — La colección</div>
+      <h2 class="titulo-seccion rev"><span>Residencias <em>seleccionadas</em></span></h2>
+      <div class="grid">
+        <article class="prop" data-tilt>
+          <div class="visor"><span class="tag">Exclusivo</span><img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=1800&auto=format&fit=crop" alt="Casa del Bosque"></div>
+          <div class="info">
+            <h3>Casa del Bosque</h3>
+            <div class="specs"><span>620 m²</span><span>5 SUITES</span><span>PISCINA</span></div>
+            <div class="precio"><b>USD 2.850.000</b><span>Nordelta</span></div>
+          </div>
+        </article>
+        <article class="prop" data-tilt>
+          <div class="visor"><span class="tag">Nuevo</span><img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=1800&auto=format&fit=crop" alt="Villa Horizonte"></div>
+          <div class="info">
+            <h3>Villa Horizonte</h3>
+            <div class="specs"><span>840 m²</span><span>6 SUITES</span><span>VISTA AL LAGO</span></div>
+            <div class="precio"><b>USD 4.200.000</b><span>Punta del Este</span></div>
+          </div>
+        </article>
+        <article class="prop" data-tilt>
+          <div class="visor"><span class="tag">Ícono</span><img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1800&auto=format&fit=crop" alt="Penthouse Aire"></div>
+          <div class="info">
+            <h3>Penthouse Aire</h3>
+            <div class="specs"><span>390 m²</span><span>PISO 32</span><span>TERRAZA 360°</span></div>
+            <div class="precio"><b>USD 3.100.000</b><span>Puerto Madero</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECORRIDO CINEMÁTICO -->
+  <section id="recorrido">
+    <div class="amb" data-amb="0">
+      <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=3840&auto=format&fit=crop" alt="Living principal">
+      <div class="velo"></div>
+    </div>
+    <div class="amb" data-amb="1">
+      <img src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=3840&auto=format&fit=crop" alt="Cocina de diseño">
+      <div class="velo"></div>
+    </div>
+    <div class="amb" data-amb="2">
+      <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=3840&auto=format&fit=crop" alt="Suite principal">
+      <div class="velo"></div>
+    </div>
+    <div class="panel">
+      <div class="contador"><span id="rec-num">01</span> / 03 — El recorrido</div>
+      <h3 id="rec-titulo">Living de doble altura</h3>
+      <p id="rec-texto">Siete metros de vidrio frente al lago. La luz entra como un material más de la obra.</p>
+    </div>
+    <div class="barra-prog"><i id="rec-prog"></i></div>
+  </section>
+
+  <!-- CIFRAS -->
+  <section id="cifras">
+    <div class="marco">
+      <div class="fila">
+        <div class="cifra"><b><i data-count="128">0</i></b><span>Residencias</span></div>
+        <div class="cifra"><b><i data-count="30">0</i></b><span>Años de trayectoria</span></div>
+        <div class="cifra"><b><i data-count="480">0</i>M</b><span>USD en cartera</span></div>
+        <div class="cifra"><b><i data-count="12">0</i></b><span>Países · compradores</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALERÍA PARALLAX -->
+  <section id="galeria">
+    <div class="marco" style="padding-bottom:30px">
+      <div class="kicker">02 — El portfolio</div>
+      <h2 class="titulo-seccion rev"><span>Cada propiedad, <em>una obra</em></span></h2>
+    </div>
+    <div class="fila-g" data-dir="-1">
+      <div class="foto"><img src="https://images.unsplash.com/photo-1580587771525-78b9dba3b914?q=80&w=1600&auto=format&fit=crop" alt=""></div>
+      <div class="foto"><img src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?q=80&w=1600&auto=format&fit=crop" alt=""></div>
+      <div class="foto"><img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?q=80&w=1600&auto=format&fit=crop" alt=""></div>
+      <div class="foto"><img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=1600&auto=format&fit=crop" alt=""></div>
+    </div>
+    <div class="fila-g" data-dir="1">
+      <div class="foto"><img src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=1600&auto=format&fit=crop" alt=""></div>
+      <div class="foto"><img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?q=80&w=1600&auto=format&fit=crop" alt=""></div>
+      <div class="foto"><img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=1600&auto=format&fit=crop" alt=""></div>
+      <div class="foto"><img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=1600&auto=format&fit=crop" alt=""></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta">
+    <div class="glow"></div>
+    <div class="marco">
+      <div class="kicker" style="justify-content:center">03 — Empezá hoy</div>
+      <h2>Tu próxima vida<br><em>tiene dirección</em></h2>
+      <p>Agenda privada, visitas sin cartel y negociación confidencial. Contanos qué buscás y lo encontramos antes de que salga al mercado.</p>
+      <a class="boton" href="#" data-hover>Agendar visita privada</a>
+    </div>
+  </section>
+
+  <div id="marquee"><div class="tira" id="tira">
+    <span>COMPRAR</span><span>·</span><span><em>VENDER</em></span><span>·</span><span>TASAR</span><span>·</span><span><em>INVERTIR</em></span><span>·</span>
+    <span>COMPRAR</span><span>·</span><span><em>VENDER</em></span><span>·</span><span>TASAR</span><span>·</span><span><em>INVERTIR</em></span><span>·</span>
+  </div></div>
+
+  <footer>
+    <div class="fl">ÁLT<em>O</em>RA</div>
+    <div>PROPIEDADES DE AUTOR — BUENOS AIRES · PUNTA DEL ESTE · MIAMI</div>
+    <div>© 2026 — DEMO DISEÑADA POR CLAUDE</div>
+  </footer>
+
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+gsap.registerPlugin(ScrollTrigger);
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esMobile = matchMedia('(max-width: 700px)').matches;
+
+/* ================= LOADER (progreso real de imágenes) ================= */
+const imgs = [...document.images];
+let cargadas = 0;
+const fill = document.getElementById('loader-fill');
+const pct  = document.getElementById('loader-pct');
+gsap.to('#loader .marca', {opacity:1, duration:.9, ease:'power2.out'});
+function tick(){
+  cargadas++;
+  const p = Math.round(cargadas / imgs.length * 100);
+  fill.style.width = p + '%';
+  pct.textContent = String(p).padStart(2,'0');
+}
+imgs.forEach(im => { if (im.complete) tick(); else { im.addEventListener('load', tick); im.addEventListener('error', tick); } });
+
+function cerrarLoader(){
+  gsap.to('#loader', {yPercent:-100, duration:1.05, ease:'power4.inOut', delay:.25,
+    onComplete:()=>{ document.getElementById('loader').style.display='none'; }});
+  gsap.to('#hero h1 .linea span', {y:0, duration:1.2, ease:'power4.out', stagger:.12, delay:.55});
+  gsap.from('.kicker, .hero-sub, .hero-dato', {opacity:0, y:24, duration:1, stagger:.08, delay:.8, ease:'power2.out'});
+}
+let cerrado = false;
+const intento = setInterval(()=>{ if(cargadas >= imgs.length && !cerrado){ cerrado=true; clearInterval(intento); cerrarLoader(); } }, 120);
+setTimeout(()=>{ if(!cerrado){ cerrado=true; clearInterval(intento); cerrarLoader(); } }, 6500); // failsafe
+
+/* ================= LENIS + SCROLLTRIGGER ================= */
+const lenis = new Lenis({ lerp: .09, smoothWheel: !reducido });
+lenis.on('scroll', ScrollTrigger.update);
+gsap.ticker.add(t => lenis.raf(t * 1000));
+gsap.ticker.lagSmoothing(0);
+
+/* ================= CURSOR ================= */
+const dot = document.querySelector('.cursor-dot'), ring = document.querySelector('.cursor-ring');
+let mx = innerWidth/2, my = innerHeight/2, rx = mx, ry = my;
+addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY;
+  dot.style.transform = `translate(${mx}px,${my}px) translate(-50%,-50%)`; });
+gsap.ticker.add(()=>{ rx += (mx-rx)*.14; ry += (my-ry)*.14;
+  ring.style.transform = `translate(${rx}px,${ry}px) translate(-50%,-50%)`; });
+document.querySelectorAll('a,.prop,nav .menu span').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('cursor-hover'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('cursor-hover'));
+});
+
+/* ================= MOUSE PARALLAX (hero por capas) ================= */
+let nx = 0, ny = 0;
+addEventListener('mousemove', e => {
+  nx = (e.clientX / innerWidth  - .5) * 2;
+  ny = (e.clientY / innerHeight - .5) * 2;
+});
+if (!reducido && !esMobile){
+  const capas = document.querySelectorAll('[data-prof]');
+  gsap.ticker.add(()=>{
+    capas.forEach(c=>{
+      const p = parseFloat(c.dataset.prof);
+      const x = gsap.getProperty(c, 'x'), y = gsap.getProperty(c, 'y');
+      gsap.set(c, { x: x + (nx*p - x)*.06, y: y + (ny*p*.6 - y)*.06 });
+    });
+  });
+}
+
+/* ================= HERO: Ken Burns + scrub de salida ================= */
+if (!reducido){
+  gsap.to('#hero-img', {scale:1.02, duration:14, ease:'none', repeat:-1, yoyo:true}); // Ken Burns respiración
+  gsap.timeline({scrollTrigger:{trigger:'#hero', start:'top top', end:'bottom top', scrub:1}})
+    .to('.hero-media', {yPercent:16, scale:1.06, ease:'none'}, 0)
+    .to('.hero-texto', {yPercent:-40, opacity:.0, ease:'none'}, 0);
+}
+
+/* ================= REVEALS genéricos ================= */
+document.querySelectorAll('.rev > *').forEach(el=>{
+  gsap.to(el, {y:0, duration:1.2, ease:'power4.out',
+    scrollTrigger:{trigger:el.parentElement, start:'top 82%'}});
+});
+gsap.utils.toArray('.prop').forEach((card,i)=>{
+  gsap.from(card, {y:70, opacity:0, duration:1.1, ease:'power3.out', delay:i*.08,
+    scrollTrigger:{trigger:'#coleccion .grid', start:'top 78%'}});
+});
+
+/* ================= TILT 3D en cards (mouse) ================= */
+if (!reducido && !esMobile) document.querySelectorAll('[data-tilt]').forEach(card=>{
+  card.addEventListener('mousemove', e=>{
+    const r = card.getBoundingClientRect();
+    const px = (e.clientX - r.left)/r.width - .5, py = (e.clientY - r.top)/r.height - .5;
+    gsap.to(card, {rotateY: px*7, rotateX: -py*7, y:-6, duration:.6, ease:'power2.out', transformPerspective:900});
+    const im = card.querySelector('img');
+    gsap.to(im, {x: px*14, y: py*14, duration:.6, ease:'power2.out'});
+  });
+  card.addEventListener('mouseleave', ()=>{
+    gsap.to(card, {rotateY:0, rotateX:0, y:0, duration:.9, ease:'elastic.out(1,.6)'});
+    gsap.to(card.querySelector('img'), {x:0, y:0, duration:.9, ease:'power2.out'});
+  });
+});
+
+/* ================= RECORRIDO: pin + crossfade de ambientes ================= */
+const ambientes = [
+  {t:'Living de doble altura', d:'Siete metros de vidrio frente al lago. La luz entra como un material más de la obra.'},
+  {t:'Cocina de diseño italiano', d:'Mármol Calacatta, isla de cuatro metros y equipamiento Gaggenau de serie.'},
+  {t:'Suite con vista infinita', d:'Despertarse sobre la copa de los árboles. Vestidor de 40 m² y spa privado.'},
+];
+const ambEls = gsap.utils.toArray('#recorrido .amb');
+gsap.set(ambEls[0], {opacity:1});
+const recTl = gsap.timeline({scrollTrigger:{
+  trigger:'#recorrido', start:'top top', end:'+=260%', scrub:1,
+  pin:true, anticipatePin:1,
+  onUpdate: st => {
+    document.getElementById('rec-prog').style.height = (st.progress*100)+'%';
+    const idx = Math.min(2, Math.floor(st.progress*2.999));
+    const num = document.getElementById('rec-num');
+    if (num.textContent !== '0'+(idx+1)){
+      num.textContent = '0'+(idx+1);
+      document.getElementById('rec-titulo').textContent = ambientes[idx].t;
+      document.getElementById('rec-texto').textContent  = ambientes[idx].d;
+      gsap.fromTo('#recorrido .panel', {opacity:.25, y:14}, {opacity:1, y:0, duration:.5, ease:'power2.out'});
+    }
+  }
+}});
+recTl.to(ambEls[0].querySelector('img'), {scale:1.02, ease:'none'}, 0)
+     .to(ambEls[0], {opacity:0, ease:'none'}, .38)
+     .fromTo(ambEls[1], {opacity:0}, {opacity:1, ease:'none'}, .40)
+     .fromTo(ambEls[1].querySelector('img'), {scale:1.18}, {scale:1.02, ease:'none'}, .40)
+     .to(ambEls[1], {opacity:0, ease:'none'}, .71)
+     .fromTo(ambEls[2], {opacity:0}, {opacity:1, ease:'none'}, .73)
+     .fromTo(ambEls[2].querySelector('img'), {scale:1.18}, {scale:1.02, ease:'none'}, .73);
+
+/* ================= CIFRAS: counters ================= */
+document.querySelectorAll('[data-count]').forEach(el=>{
+  const objetivo = parseInt(el.dataset.count,10);
+  const obj = {v:0};
+  gsap.to(obj, {v:objetivo, duration:2, ease:'power2.out', snap:{v:1},
+    onUpdate:()=> el.textContent = obj.v,
+    scrollTrigger:{trigger:'#cifras', start:'top 80%'}});
+});
+
+/* ================= GALERÍA: filas en parallax opuesto ================= */
+gsap.utils.toArray('.fila-g').forEach(fila=>{
+  const dir = parseFloat(fila.dataset.dir);
+  gsap.fromTo(fila, {x: dir*-120}, {x: dir*120, ease:'none',
+    scrollTrigger:{trigger:'#galeria', start:'top bottom', end:'bottom top', scrub:1.2}});
+});
+
+/* ================= MARQUEE infinito ================= */
+if (!reducido){
+  const tira = document.getElementById('tira');
+  gsap.to(tira, {xPercent:-50, duration:26, ease:'none', repeat:-1});
+}
+
+/* ================= THREE.JS — torre wireframe + polvo dorado ================= */
+try {
+  const canvas = document.getElementById('escena3d');
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  const escena = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, .1, 60);
+  cam.position.set(0, .4, 9);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  escena.environment = pmrem.fromScene(new RoomEnvironment(renderer), .04).texture;
+
+  // luz de acento
+  const rim = new THREE.DirectionalLight(0xE3CD9E, 2.4); rim.position.set(-4, 5, -5); escena.add(rim);
+  const key = new THREE.DirectionalLight(0xfff3dd, .7);  key.position.set(4, 6, 6);  escena.add(key);
+
+  // TORRE procedural (edificio wireframe dorado)
+  const torre = new THREE.Group();
+  const oro = new THREE.LineBasicMaterial({color:0xC9A96A, transparent:true, opacity:.55});
+  const pisos = 14;
+  for (let i=0; i<pisos; i++){
+    const w = 1.55 - (i/pisos)*.5, d = 1.15 - (i/pisos)*.35;
+    const g = new THREE.BoxGeometry(w, .34, d);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g), oro);
+    edges.position.y = i*.37 - pisos*.37/2;
+    edges.rotation.y = i*.045;
+    torre.add(edges);
+  }
+  // remate
+  const aguja = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.ConeGeometry(.32, .8, 4)), oro);
+  aguja.position.y = pisos*.37/2 + .45;
+  torre.add(aguja);
+  torre.position.set(3.1, .2, 0);
+  torre.scale.setScalar(esMobile ? .62 : 1);
+  escena.add(torre);
+
+  // POLVO dorado
+  const N = esMobile ? 220 : 520;
+  const pos = new Float32Array(N*3);
+  for (let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*16; pos[i*3+1]=(Math.random()-.5)*9; pos[i*3+2]=(Math.random()-.5)*6-1; }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const polvo = new THREE.Points(pg, new THREE.PointsMaterial({color:0xE3CD9E, size:.022, transparent:true, opacity:.6, depthWrite:false}));
+  escena.add(polvo);
+
+  // arco narrativo de la torre por scroll
+  if (!reducido){
+    gsap.timeline({scrollTrigger:{trigger:'.contenido', start:'top top', end:'bottom bottom', scrub:1.4}})
+      .to(torre.position, {x:-3.4, y:-.2, ease:'none'}, .06)   // colección: pasa a la izquierda
+      .to(torre.scale,   {x:.55,y:.55,z:.55, ease:'none'}, .3) // recorrido: se achica
+      .to(torre.position,{x: 0, y: .1, ease:'none'}, .62)      // cifras/galería: centro sutil
+      .to(torre.scale,   {x:.95,y:.95,z:.95, ease:'none'}, .85)// cta: vuelve
+      .to(torre.rotation,{y: Math.PI*2.2, ease:'none'}, 0);    // rota todo el viaje
+  }
+
+  const reloj = new THREE.Clock();
+  let visible = true;
+  document.addEventListener('visibilitychange', ()=> visible = !document.hidden);
+  renderer.setAnimationLoop(()=>{
+    if (!visible) return;
+    const t = reloj.getElapsedTime();
+    torre.rotation.y += .0016;
+    polvo.rotation.y = t*.014;
+    polvo.position.y = Math.sin(t*.28)*.18;
+    // el mouse inclina la cámara (lerp suave)
+    cam.position.x += ((nx*.65) - cam.position.x)*.03;
+    cam.position.y += ((-ny*.4 + .4) - cam.position.y)*.03;
+    cam.lookAt(0, 0, 0);
+    renderer.render(escena, cam);
+  });
+  addEventListener('resize', ()=>{
+    cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+} catch(e){ console.warn('WebGL no disponible — la página sigue sin 3D:', e); }
+</script>
+</body>
+</html>
